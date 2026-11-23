@@ -59,7 +59,7 @@ sieve_spamtest_max_header = <header-field> [ ":" <regexp> ]
   headers. Using this setting, this maximum can be extracted from the message
   itself instead of specifying the maximum manually using the setting
   `sieve_spamtest_max_value' explained above. The syntax is identical to the
-  `sieve_spamtext_status_header' setting.
+  `sieve_spamtest_status_header' setting.
 
 sieve_spamtest_text_valueX =
   When the `sieve_spamtest_status_type' setting is set to "text", these settings
