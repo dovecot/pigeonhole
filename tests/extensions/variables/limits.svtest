@@ -6,7 +6,7 @@ require "encoded-character";
  * Variable size limit
  */
 
-test_config_set "sieve_variables_max_variable_size" "4000";
+test_config_set "sieve_variables_max_value_size" "4000";
 test_config_reload :extension "variables";
 
 set "a" text:
@@ -114,7 +114,7 @@ test "Variable size limit" {
 		test_fail "variable 'a' not 4000 bytes long (${alen}) [2]";
 	}
 
-	test_config_set "sieve_variables_max_variable_size" "8000";
+	test_config_set "sieve_variables_max_value_size" "8000";
 	test_config_reload :extension "variables";
 
 	set "a" "${a}${a}";
@@ -129,7 +129,7 @@ test "Variable size limit" {
  * Variable size limit UTF-8
  */
 
-test_config_set "sieve_variables_max_variable_size" "4000";
+test_config_set "sieve_variables_max_value_size" "4000";
 test_config_reload :extension "variables";
 
 set "b" text:
@@ -242,7 +242,7 @@ test "Variable size limit UTF-8" {
  * :quotewildcard variable size limit
  */
 
-test_config_set "sieve_variables_max_variable_size" "4000";
+test_config_set "sieve_variables_max_value_size" "4000";
 test_config_reload :extension "variables";
 
 set "c" text:
