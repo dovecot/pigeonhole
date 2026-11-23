@@ -156,3 +156,38 @@ test "Many match values" {
 
 
 
+test "Match values without capture groups" {
+	if not header :regex "X-A" "c.e" {
+		test_fail "failed to match";
+	}
+
+	if not string :is "${0}" "cde" {
+		test_fail "match value 0 is not correct: ${0}";
+	}
+
+	if not string :is "${1}" "" {
+		test_fail "match value 1 is not empty: ${1}";
+	}
+}
+
+test "Match values replace earlier match values" {
+	if not header :regex "X-A" "(b)(c)" {
+		test_fail "failed to match";
+	}
+
+	if not string :is "${1}" "b" {
+		test_fail "first match value is not correct: ${1}";
+	}
+
+	if not header :regex "X-A" "d.f" {
+		test_fail "failed to match without capture groups";
+	}
+
+	if not string :is "${0}" "def" {
+		test_fail "match value 0 is not correct: ${0}";
+	}
+
+	if not string :is "${1}" "" {
+		test_fail "first match value kept from earlier match: ${1}";
+	}
+}
