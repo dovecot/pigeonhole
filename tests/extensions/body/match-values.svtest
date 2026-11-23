@@ -1,6 +1,7 @@
 require "vnd.dovecot.testsuite";
 
 require "body";
+require "regex";
 require "variables";
 
 test_set "message" text:
@@ -51,5 +52,24 @@ test "Match values retained" {
 		not string :is "${1}" "stephan",
 		not string :is "${2}" "example.org" ) {
 		test_fail "match values not retained after body test.";
+	}
+}
+
+# Test whether body test handles a pattern that needs capture groups, while
+# ignoring match values
+test "Regex with capture groups" {
+	if not header :matches "from" "*@*" {
+		test_fail "should have matched";
+	}
+
+	if not body :raw :regex "(b)ig bad \\1ody" {
+		test_fail "should have matched";
+	}
+
+	if anyof (
+		not string :is "${0}" "stephan@example.org",
+		not string :is "${1}" "stephan",
+		not string :is "${2}" "example.org" ) {
+		test_fail "match values changed by body test.";
 	}
 }

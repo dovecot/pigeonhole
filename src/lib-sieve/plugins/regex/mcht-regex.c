@@ -177,13 +177,18 @@ struct mcht_regex_context {
 static void mcht_regex_match_init(struct sieve_match_context *mctx)
 {
 	pool_t pool = mctx->pool;
+	const struct sieve_extension *var_ext;
 	struct mcht_regex_context *ctx;
 
 	/* Create context */
 	ctx = p_new(pool, struct mcht_regex_context, 1);
 
-	/* Create storage for match values if match values are requested */
-	ctx->capture_groups = sieve_match_values_are_enabled(mctx->runenv);
+	/* Compile with capture groups when the variables extension is in
+	   use, also when the command (e.g. body) disables match values. */
+	ctx->capture_groups =
+		sieve_ext_variables_get_extension(
+			mctx->runenv->exec_env->svinst, &var_ext) >= 0 &&
+		sieve_ext_variables_runtime_is_active(var_ext, mctx->runenv);
 
 	/* Assign context */
 	mctx->data = ctx;
@@ -193,25 +198,26 @@ static int
 mcht_regex_match_key(struct sieve_match_context *mctx, const char *val,
 		     struct dregex_code *code)
 {
-	struct mcht_regex_context *ctx =
-		(struct mcht_regex_context *)mctx->data;
 	const char *error;
 	int ret;
 	ARRAY_TYPE(const_string) pmatch = ARRAY_INIT;
+	/* Match values are only enabled when the variables extension is in
+	   use, so the pattern is then always compiled with capture groups. */
+	bool match_values = sieve_match_values_are_enabled(mctx->runenv);
 
-	if (ctx->capture_groups)
+	if (match_values)
 		i_array_init(&pmatch, 8);
 
 	/* Execute regex */
 
-	if (!ctx->capture_groups)
+	if (!match_values)
 		ret = dregex_code_match(code, val, &error);
 	else
 		ret = dregex_code_match_groups(code, val, &pmatch, &error);
 
 	/* Handle match values if necessary */
 
-	if (ret > 0 && ctx->capture_groups && array_count(&pmatch) > 0) {
+	if (ret > 0 && match_values && array_count(&pmatch) > 0) {
 		struct sieve_match_values *mvalues;
 		string_t *subst = t_str_new(32);
 		const char *mvalue;
