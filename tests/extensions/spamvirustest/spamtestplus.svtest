@@ -134,3 +134,50 @@ test "Value percent: 1.01" {
 	}
 }
 
+
+/*
+ * Large status value
+ */
+
+test_config_set "sieve_variables_max_value_size" "32768";
+test_config_reload :extension "variables";
+
+set "stars" "****************************************************************";
+set "stars" "${stars}${stars}";
+set "stars" "${stars}${stars}";
+set "stars" "${stars}${stars}";
+set "stars" "${stars}${stars}";
+set "stars" "${stars}${stars}";
+set "stars" "${stars}${stars}";
+set "stars" "${stars}${stars}";
+set "stars" "${stars}${stars}";
+
+test_set "message" text:
+From: legitimate@example.com
+To: victim@dovecot.example.net
+Subject: Not spammish
+X-Spam-Level: ${stars}
+
+Test!
+.
+;
+
+test_config_set "sieve_spamtest_status_header" "X-Spam-Level:(\\*+)";
+test_config_set "sieve_spamtest_score_max_value" "32768";
+test_config_set "sieve_spamtest_status_type" "strlen";
+test_config_unset "sieve_spamtest_score_max_header";
+test_config_reload :extension "spamtestplus";
+
+test "Strlen percent: large status value" {
+	if spamtest :percent :is "0" {
+		test_fail "spamtest not configured or test failed";
+	}
+
+	if not spamtest :percent :is "50" {
+		if spamtest :percent :matches "*" { }
+		test_fail "wrong percent spam value produced: ${1}";
+	}
+}
+
+test_config_unset "sieve_variables_max_value_size";
+test_config_reload :extension "variables";
