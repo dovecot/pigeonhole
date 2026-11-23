@@ -235,6 +235,10 @@ sieve_ext_variables_get_varid(const struct sieve_extension *ext,
 			       (long)index);
 }
 
+bool sieve_ext_variables_runtime_is_active(
+	const struct sieve_extension *var_ext,
+	const struct sieve_runtime_env *renv);
+
 struct sieve_variable_storage *
 sieve_ext_variables_runtime_get_storage(const struct sieve_extension *var_ext,
 					const struct sieve_runtime_env *renv,

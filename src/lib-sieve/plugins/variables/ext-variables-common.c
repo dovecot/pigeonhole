@@ -883,6 +883,16 @@ ext_variables_interpreter_context_get(const struct sieve_extension *this_ext,
 	return ctx;
 }
 
+bool sieve_ext_variables_runtime_is_active(
+	const struct sieve_extension *var_ext,
+	const struct sieve_runtime_env *renv)
+{
+	struct ext_variables_interpreter_context *ctx =
+		ext_variables_interpreter_context_get(var_ext, renv->interp);
+
+	return (ctx != NULL);
+}
+
 struct sieve_variable_storage *
 sieve_ext_variables_runtime_get_storage(const struct sieve_extension *var_ext,
 					const struct sieve_runtime_env *renv,
