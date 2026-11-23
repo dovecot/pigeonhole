@@ -21,6 +21,7 @@
 #include "sieve-match-types.h"
 #include "sieve-match.h"
 
+#include "sieve-ext-variables.h"
 #include "ext-regex-common.h"
 #include "dregex.h"
 
@@ -115,9 +116,17 @@ mcht_regex_validate_context(struct sieve_validator *valdtr,
 			    struct sieve_ast_argument *key_arg)
 {
 	const struct sieve_comparator *cmp = mtctx->comparator;
-	int cflags = DREGEX_NOSUB;
+	const struct sieve_extension *var_ext;
+	int cflags = 0;
 	struct _regex_key_context keyctx;
 	struct sieve_ast_argument *kitem;
+
+	/* The runtime compiles with capture groups when the variables
+	   extension is in use. Validate the same way. */
+	if (sieve_ext_variables_get_extension(sieve_validator_svinst(valdtr),
+					      &var_ext) < 0 ||
+	    !sieve_ext_variables_is_active(var_ext, valdtr))
+		cflags |= DREGEX_NOSUB;
 
 	if (cmp != NULL) {
 		if (sieve_comparator_is(cmp, i_ascii_casemap_comparator))

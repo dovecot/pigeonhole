@@ -27,3 +27,26 @@ test "Runtime errors" {
 	}
 }
 
+test "Too many capture groups" {
+	if test_script_compile "errors/groups.sieve" {
+		test_fail "compile should have failed";
+	}
+
+	if not test_error :index 1 :contains "too many capture groups" {
+		test_fail "wrong error reported";
+	}
+}
+
+test "Many capture groups without variables" {
+	if not test_script_compile "errors/groups-novariables.sieve" {
+		test_fail "failed to compile";
+	}
+
+	if not test_script_run {
+		test_fail "script should have run fine";
+	}
+
+	if not test_error :count "eq" :comparator "i;ascii-numeric" "0" {
+		test_fail "unexpected runtime error";
+	}
+}
