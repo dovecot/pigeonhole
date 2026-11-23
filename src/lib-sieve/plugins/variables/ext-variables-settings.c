@@ -59,7 +59,7 @@ ext_variables_settings_check(void *_set, pool_t pool ATTR_UNUSED,
 	}
 	if (set->max_value_size < EXT_VARIABLES_REQUIRED_MAX_VALUE_SIZE) {
 		*error_r = t_strdup_printf(
-			  "Setting sieve_variables_max_variable_size "
+			  "Setting sieve_variables_max_value_size "
 			  "is lower than required by standards "
 			  "(>= %zu bytes)",
 			  (size_t)EXT_VARIABLES_REQUIRED_MAX_VALUE_SIZE);
