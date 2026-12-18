@@ -1942,24 +1942,28 @@ void sieve_storage_set_error(struct sieve_storage *storage,
 			     enum sieve_error error_code, const char *fmt, ...)
 {
 	va_list va;
-
-	sieve_storage_clear_error(storage);
+	char *error = NULL;
 
 	if (fmt != NULL) {
 		va_start(va, fmt);
-		storage->error = i_strdup_vprintf(fmt, va);
+		error = i_strdup_vprintf(fmt, va);
 		va_end(va);
 	}
 
+	sieve_storage_clear_error(storage);
+	storage->error = error;
 	storage->error_code = error_code;
 }
 
 void sieve_storage_copy_error(struct sieve_storage *storage,
 			      const struct sieve_storage *source)
 {
+	char *error = i_strdup(source->error);
+	enum sieve_error error_code = source->error_code;
+
 	sieve_storage_clear_error(storage);
-	storage->error = i_strdup(source->error);
-	storage->error_code = source->error_code;
+	storage->error = error;
+	storage->error_code = error_code;
 }
 
 void sieve_storage_set_internal_error(struct sieve_storage *storage)

@@ -1069,14 +1069,16 @@ void sieve_script_set_error(struct sieve_script *script,
 {
 	struct sieve_storage *storage = script->storage;
 	va_list va;
-
-	sieve_storage_clear_error(storage);
+	char *error = NULL;
 
 	if (fmt != NULL) {
 		va_start(va, fmt);
-		storage->error = i_strdup_vprintf(fmt, va);
+		error = i_strdup_vprintf(fmt, va);
 		va_end(va);
 	}
+
+	sieve_storage_clear_error(storage);
+	storage->error = error;
 	storage->error_code = error_code;
 }
 
