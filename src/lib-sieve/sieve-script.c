@@ -1101,14 +1101,17 @@ void sieve_script_set_critical(struct sieve_script *script,
 			sieve_storage_set_internal_error(storage);
 
 		} else {
-			sieve_storage_clear_error(storage);
-
 			/* no user is involved while synchronizing, so do it the
-			   normal way */
+			   normal way. The arguments may point to the current
+			   error, so format the message before clearing it. */
+			char *error;
+
 			va_start(va, fmt);
-			storage->error = i_strdup_vprintf(fmt, va);
+			error = i_strdup_vprintf(fmt, va);
 			va_end(va);
 
+			sieve_storage_clear_error(storage);
+			storage->error = error;
 			storage->error_code = SIEVE_ERROR_TEMP_FAILURE;
 		}
 	}
