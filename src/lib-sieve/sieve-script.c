@@ -156,8 +156,8 @@ sieve_script_create_common(struct sieve_instance *svinst,
 				sieve_storage_unref(&storage);
 				continue;
 			}
-			*error_r = sieve_storage_get_last_error(
-				storage, error_code_r);
+			*error_r = t_strdup(sieve_storage_get_last_error(
+				storage, error_code_r));
 			ret = -1;
 		} else {
 			ret = 1;
@@ -165,8 +165,8 @@ sieve_script_create_common(struct sieve_instance *svinst,
 		sieve_storage_unref(&storage);
 		if (ret > 0 && open &&
 		    sieve_script_open(script, error_code_r) < 0) {
-			*error_r = sieve_script_get_last_error(
-				script, error_code_r);
+			*error_r = t_strdup(sieve_script_get_last_error(
+				script, error_code_r));
 			sieve_script_unref(&script);
 			if (*error_code_r == SIEVE_ERROR_NOT_FOUND)
 				continue;
@@ -214,8 +214,10 @@ int sieve_script_create_in(struct sieve_instance *svinst, const char *cause,
 				 &storage, error_code_r, error_r) < 0)
 		return -1;
 	ret = sieve_storage_get_script_direct(storage, name, script_r, NULL);
-	if (ret < 0)
-		*error_r = sieve_storage_get_last_error(storage, error_code_r);
+	if (ret < 0) {
+		*error_r = t_strdup(sieve_storage_get_last_error(
+			storage, error_code_r));
+	}
 	sieve_storage_unref(&storage);
 	return ret;
 }
@@ -322,7 +324,8 @@ int sieve_script_create_open_in(struct sieve_instance *svinst,
 		return -1;
 
 	if (sieve_script_open(script, NULL) < 0) {
-		*error_r = sieve_script_get_last_error(script, error_code_r);
+		*error_r = t_strdup(sieve_script_get_last_error(
+			script, error_code_r));
 		sieve_script_unref(&script);
 		return -1;
 	}
@@ -1186,7 +1189,7 @@ sieve_script_sequence_init_storage(struct sieve_script_sequence *sseq,
 			i_assert(storage->error_code != SIEVE_ERROR_NONE);
 			i_assert(storage->error != NULL);
 			*error_code_r = storage->error_code;
-			*error_r = storage->error;
+			*error_r = t_strdup(storage->error);
 			sieve_storage_unref(&sseq->storage);
 			if (*error_code_r != SIEVE_ERROR_NOT_FOUND)
 				return -1;
