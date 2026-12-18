@@ -1198,7 +1198,8 @@ sieve_storage_active_script_do_get_name(struct sieve_storage *storage,
 	if (ret < 0)
 		return -1;
 
-	*name_r = def_storage->script_name;
+	/* def_storage is unreferenced below */
+	*name_r = t_strdup(def_storage->script_name);
 
 	ret = sieve_storage_check_script(def_storage,
 					 def_storage->script_name, NULL);
