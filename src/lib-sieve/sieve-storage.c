@@ -368,7 +368,6 @@ sieve_storage_alloc_from_settings(struct sieve_instance *svinst,
 			set->script_driver);
 		sieve_error_create_script_not_found(set->script_name,
 						    error_code_r, error_r);
-		event_unref(&event);
 		return -1;
 	}
 
