@@ -213,7 +213,8 @@ int sieve_script_create_in(struct sieve_instance *svinst, const char *cause,
 	if (sieve_storage_create(svinst, svinst->event, cause, storage_name, 0,
 				 &storage, error_code_r, error_r) < 0)
 		return -1;
-	ret = sieve_storage_get_script_direct(storage, name, script_r, NULL);
+	ret = sieve_storage_get_script_direct(storage, name, script_r,
+					      error_code_r);
 	if (ret < 0) {
 		*error_r = t_strdup(sieve_storage_get_last_error(
 			storage, error_code_r));
