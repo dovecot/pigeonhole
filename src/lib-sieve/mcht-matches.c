@@ -51,6 +51,10 @@ const struct sieve_match_type_def matches_match_type = {
  * single O(N*M) search on a large value cannot run for many times the
  * configured sieve_max_cpu_time. Returns 1 on match, 0 on exhaustion, or -1
  * when the CPU time limit was exceeded (mctx->exec_status is set).
+ *
+ * On match, start_r is where the matched text begins. The matched text can be
+ * shorter or longer than the key, since the size of a character can depend on
+ * its case.
  */
 #define SIEVE_MATCHES_CPU_CHECK_INTERVAL 64
 
@@ -59,9 +63,11 @@ _string_find(struct sieve_match_context *mctx,
 	     const struct sieve_comparator *cmp,
 	     const char **valp, const char *vend,
 	     const char **keyp, const char *kend,
-	     unsigned int *counter)
+	     unsigned int *counter, const char **start_r)
 {
+	*start_r = *valp;
 	while ((*valp < vend) && (*keyp < kend)) {
+		*start_r = *valp;
 		if (!cmp->def->char_match(cmp, valp, vend, keyp, kend))
 			(*valp)++;
 
@@ -342,8 +348,10 @@ mcht_matches_match_key(struct sieve_match_context *mctx,
 					debug_printf("  failed to find needle at an offset\n");
 					break;
 				}
+				const char *start;
 				int fres = _string_find(mctx, cmp, &vp, vend,
-							&needle, nend, &counter);
+							&needle, nend, &counter,
+							&start);
 				if (fres < 0) {
 					sieve_match_values_abort(&mvalues);
 					return -1;
@@ -353,13 +361,13 @@ mcht_matches_match_key(struct sieve_match_context *mctx,
 					break;
 				}
 
-				prv = vp - str_len(section);
+				prv = start;
 				prk = kp;
 				prw = wp;
 
 				/* Append match values */
 				if (mvalues != NULL) {
-					const char *qend = vp - str_len(section);
+					const char *qend = start;
 					const char *qp = qend - key_offset;
 
 					/* Append '*' match value */
