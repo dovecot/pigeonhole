@@ -332,3 +332,120 @@ test "i;unicode-casemap :matches - backtrack to longer variant" {
 		test_fail "wrong match values: ${1}|${2}";
 	}
 }
+
+test "i;unicode-casemap :matches - shorter variant at end" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xFIRSAT" "*fırsat" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}" "x" {
+		test_fail "wrong match values: ${1}";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant at end" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xfırsat" "*FIRSAT" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}" "x" {
+		test_fail "wrong match values: ${1}";
+	}
+}
+
+test "i;unicode-casemap :matches - shorter variant is all of *" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"FIRSAT" "*fırsat" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}" "" {
+		test_fail "wrong match values: ${1}";
+	}
+}
+
+test "i;unicode-casemap :matches - shorter variant at end after ?" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xyFIRSAT" "*?fırsat" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "x|y" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant at end after ?" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xyfırsat" "*?FIRSAT" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "x|y" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - last of several variants at end" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"ııaII" "*ıI" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}" "ııa" {
+		test_fail "wrong match values: ${1}";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant at end of long value" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxfırsat" "*FIRSAT" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}" "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" {
+		test_fail "wrong match values: ${1}";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant after multibyte characters" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"ééééaı" "*aI" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}" "éééé" {
+		test_fail "wrong match values: ${1}";
+	}
+}
+
+test "i;unicode-casemap :matches - shorter variant without wildcards" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"FIRSAT" "fırsat" {
+		test_fail "should have matched";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant without wildcards" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"fırsat" "FIRSAT" {
+		test_fail "should have matched";
+	}
+}
+
+test "i;unicode-casemap not :matches - variant not at end" {
+	if string :matches :comparator "i;unicode-casemap"
+		"xFIRSATy" "*fırsat" {
+		test_fail "should not have matched before end";
+	}
+	if string :matches :comparator "i;unicode-casemap"
+		"FIRSATy" "fırsat" {
+		test_fail "should not have matched a prefix";
+	}
+	if string :matches :comparator "i;unicode-casemap"
+		"FIRSAT" "*?fırsat" {
+		test_fail "should not have matched without a character for ?";
+	}
+}
