@@ -64,6 +64,14 @@ sieve_match_begin(const struct sieve_runtime_env *renv,
 	return mctx;
 }
 
+static bool
+sieve_match_string_is_valid(const struct sieve_comparator *cmp,
+			    const char *str, size_t size)
+{
+	return (cmp->def == NULL || cmp->def->is_valid == NULL ||
+		cmp->def->is_valid(cmp, str, size));
+}
+
 int sieve_match_value(struct sieve_match_context *mctx,
 		     const char *value, size_t value_size,
 		     struct sieve_stringlist *key_list)
@@ -91,6 +99,11 @@ int sieve_match_value(struct sieve_match_context *mctx,
 		match = mcht->def->match_keys(mctx, value, value_size,
 					      key_list);
 	} else {
+		static const struct sieve_comparator octet_cmp =
+			SIEVE_COMPARATOR_DEFAULT(i_octet_comparator);
+		const struct sieve_comparator *cmp = mctx->comparator;
+		bool value_valid =
+			sieve_match_string_is_valid(cmp, value, value_size);
 		string_t *key_item = NULL;
 
 		/* Default key match loop */
@@ -98,9 +111,14 @@ int sieve_match_value(struct sieve_match_context *mctx,
 		while (match == 0 &&
 		       (ret = sieve_stringlist_next_item(
 				key_list, &key_item)) > 0) T_BEGIN {
+			if (!value_valid ||
+			    !sieve_match_string_is_valid(
+				cmp, str_c(key_item), str_len(key_item)))
+				mctx->comparator = &octet_cmp;
 			match = mcht->def->match_key(
 				mctx, value, value_size,
 				str_c(key_item), str_len(key_item));
+			mctx->comparator = cmp;
 			if (mctx->trace) {
 				sieve_runtime_trace(
 					renv, 0, "with key '%s' => %d",

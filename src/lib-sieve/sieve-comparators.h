@@ -55,6 +55,11 @@ struct sieve_comparator_def {
 			   const char **key, const char *key_end);
 	bool (*char_skip)(const struct sieve_comparator *cmp,
 			  const char **val, const char *val_end);
+
+	/* Returns FALSE if the string is invalid for the comparator. The match
+	   then uses i;octet for this value and key. (optional) */
+	bool (*is_valid)(const struct sieve_comparator *cmp,
+			 const char *str, size_t size);
 };
 
 /*

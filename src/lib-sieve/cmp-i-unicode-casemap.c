@@ -82,6 +82,15 @@ cmp_i_unicode_casemap_char_skip(const struct sieve_comparator *cmp ATTR_UNUSED,
 	return TRUE;
 }
 
+/* RFC 5051, Section 2, step (1)(b): a string that isn't valid UTF-8 is compared
+   unchanged with i;octet. */
+static bool
+cmp_i_unicode_casemap_is_valid(const struct sieve_comparator *cmp ATTR_UNUSED,
+			       const char *str, size_t size)
+{
+	return uni_utf8_data_is_valid((const unsigned char *)str, size);
+}
+
 /*
  * Comparator object
  */
@@ -96,4 +105,5 @@ const struct sieve_comparator_def i_unicode_casemap_comparator = {
 	.compare = cmp_i_unicode_casemap_compare,
 	.char_match = cmp_i_unicode_casemap_char_match,
 	.char_skip = cmp_i_unicode_casemap_char_skip,
+	.is_valid = cmp_i_unicode_casemap_is_valid,
 };
