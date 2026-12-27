@@ -5,6 +5,7 @@
  */
 
 #include "lib.h"
+#include "str.h"
 #include "unichar.h"
 
 #include "sieve-common.h"
@@ -15,7 +16,7 @@
  */
 
 static int
-cmp_i_unicode_casemap_compare(const struct sieve_comparator *cmp ATTR_UNUSED,
+cmp_i_unicode_casemap_compare(const struct sieve_comparator *cmp,
 			      const char *val1, size_t val1_size, const char *val2,
 			      size_t val2_size)
 {
@@ -25,10 +26,8 @@ cmp_i_unicode_casemap_compare(const struct sieve_comparator *cmp ATTR_UNUSED,
 	uni_utf8_to_decomposed_titlecase(val1, val1_size, value_a);
 	uni_utf8_to_decomposed_titlecase(val2, val2_size, value_b);
 
-	val1 = str_c(value_a);
-	val2 = str_c(value_b);
-
-	return strcmp(val1, val2);
+	return i_octet_comparator.compare(cmp, str_c(value_a), str_len(value_a),
+					  str_c(value_b), str_len(value_b));
 }
 
 static bool
