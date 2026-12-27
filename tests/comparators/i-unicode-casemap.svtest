@@ -218,3 +218,117 @@ test "i;unicode-casemap :contains - match after invalid byte" {
 		test_fail "should have matched";
 	}
 }
+
+/*
+ * Case variants of different size
+ */
+
+test "i;unicode-casemap :matches - shorter variant" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xFIRSATy" "*fırsat*" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "x|y" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - shorter variant at start" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"FIRSATy" "*fırsat*" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "|y" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xfırsaty" "*FIRSAT*" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "x|y" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant at start" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"fırsaty" "*FIRSAT*" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "|y" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - shorter variant after ?" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xyFIRSATz" "*?fırsat*" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}|${3}" "x|y|z" {
+		test_fail "wrong match values: ${1}|${2}|${3}";
+	}
+}
+
+test "i;unicode-casemap :matches - longer variant after ?" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xyfırsatz" "*?FIRSAT*" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}|${3}" "x|y|z" {
+		test_fail "wrong match values: ${1}|${2}|${3}";
+	}
+}
+
+test "i;unicode-casemap :matches - several shorter variants" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"aIbIc" "*ı*ı*" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}|${3}" "a|b|c" {
+		test_fail "wrong match values: ${1}|${2}|${3}";
+	}
+}
+
+test "i;unicode-casemap :matches - backtrack to shorter variant" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"ıaIbc" "*ı?c" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "ıa|b" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - backtrack from shorter variant" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"xIaIbc" "*ı?c" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "xIa|b" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
+
+test "i;unicode-casemap :matches - backtrack to longer variant" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"aIbxıcd" "*I?d" {
+		test_fail "should have matched";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "aIbx|c" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+}
