@@ -87,6 +87,47 @@ _string_find(struct sieve_match_context *mctx,
 	return (*keyp == kend ? 1 : 0);
 }
 
+static size_t
+_string_char_count(const struct sieve_comparator *cmp,
+		   const char *p, const char *end)
+{
+	size_t count = 0;
+
+	while (cmp->def->char_skip(cmp, &p, end))
+		count++;
+	return count;
+}
+
+/* Match the key at the end of the value. The match has as many characters as
+ * the key, so there is only one position where it can begin. On match, start_r
+ * is set to it.
+ */
+static bool
+_string_match_end(const struct sieve_comparator *cmp,
+		  const char **valp, const char *vend,
+		  const char **keyp, const char *kend,
+		  const char **start_r)
+{
+	size_t key_size = kend - *keyp;
+	size_t key_chars, val_chars;
+
+	/* A character has at most 4 bytes, so the match can't begin before
+	   this. If this is inside a character, the match begins after it. */
+	if ((size_t)(vend - *valp) / 4 >= key_size)
+		*valp = vend - key_size * 4;
+
+	key_chars = _string_char_count(cmp, *keyp, kend);
+	val_chars = _string_char_count(cmp, *valp, vend);
+	if (val_chars < key_chars)
+		return FALSE;
+	for (; val_chars > key_chars; val_chars--)
+		(void)cmp->def->char_skip(cmp, valp, vend);
+
+	*start_r = *valp;
+	return cmp->def->char_match(cmp, valp, vend, keyp, kend) &&
+		*valp == vend;
+}
+
 static char
 _scan_key_section(string_t *section, const char **wcardp, const char *key_end)
 {
@@ -239,15 +280,14 @@ mcht_matches_match_key(struct sieve_match_context *mctx,
 				debug_printf("next_wcard = NULL && wcard = NUL; "
 					     "needle should be equal to value.\n");
 
-				if ((vend - vp) != (nend - needle) ||
-				    !cmp->def->char_match(cmp, &vp, vend, &needle, nend)) {
+				if (!cmp->def->char_match(cmp, &vp, vend, &needle, nend) ||
+				    vp != vend) {
 					debug_printf("  key not equal to value\n");
 					break;
 				}
 
 			} else {
 				const char *qp, *qend;
-				size_t slen;
 
 				/* No more wildcards; find the needle substring
 				   at the end of string */
@@ -255,30 +295,25 @@ mcht_matches_match_key(struct sieve_match_context *mctx,
 					     "must find needle at end\n");
 
 				/* Check if the value is still large enough to
-				   contain both the '?'-matched prefix
-				   (key_offset chars) and the trailing section.
+				   contain the '?'-matched prefix (key_offset
+				   chars). The trailing section must match after
+				   it.
 				 */
-				slen = str_len(section);
-				if ((vp + slen + key_offset) > vend) {
+				if ((size_t)(vend - vp) < key_offset) {
 					debug_printf("  wont match: "
 						     "value is too short\n");
 					break;
 				}
+				vp += key_offset;
 
-				/* Move value pointer to where the needle should
-				   be */
-				vp = vend - slen;
-
-				/* Record match values */
-				qend = vp;
-				qp = vp - key_offset;
-
-				/* Compare needle to end of value string */
-				if (!cmp->def->char_match(cmp, &vp, vend,
-							   &needle, nend)) {
+				if (!_string_match_end(cmp, &vp, vend,
+						       &needle, nend, &qend)) {
 					debug_printf("  match at end failed\n");
 					break;
 				}
+
+				/* Record match values */
+				qp = qend - key_offset;
 
 				/* Add match values */
 				if (mvalues != NULL) {
