@@ -449,3 +449,26 @@ test "i;unicode-casemap not :matches - variant not at end" {
 		test_fail "should not have matched without a character for ?";
 	}
 }
+
+/*
+ * NUL
+ */
+
+test "i;unicode-casemap :is - NUL" {
+	if not string :is :comparator "i;unicode-casemap"
+		"a${hex:00}b" "A${hex:00}B" {
+		test_fail "should have matched";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		"a${hex:00}b" "ab" {
+		test_fail "should not have matched without NUL";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		"a${hex:00}" "a" {
+		test_fail "should not have matched without last NUL";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		"a${hex:00}b" "a${hex:00}c" {
+		test_fail "should not have matched another value";
+	}
+}
