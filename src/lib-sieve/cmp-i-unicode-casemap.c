@@ -40,18 +40,18 @@ cmp_i_unicode_casemap_char_match(const struct sieve_comparator *cmp ATTR_UNUSED,
 	const char *key_begin = *key;
 
 	while (*val < val_end && *key < key_end) {
-		unsigned int val_len = uni_utf8_char_bytes((unsigned char)**val);
-		unsigned int key_len = uni_utf8_char_bytes((unsigned char)**key);
-
 		unichar_t val_chr, key_chr;
-		uni_utf8_get_char(*val, &val_chr);
-		uni_utf8_get_char(*key, &key_chr);
+		int val_len = uni_utf8_get_char_n(*val, val_end - *val,
+						  &val_chr);
+		int key_len = uni_utf8_get_char_n(*key, key_end - *key,
+						  &key_chr);
 
-		/* normalize */
-		val_chr = uni_ucs4_to_titlecase(val_chr);
-		key_chr = uni_ucs4_to_titlecase(key_chr);
-
-		if (val_chr != key_chr)
+		/* Not at the beginning of a valid character. The search moves by
+		   bytes, so val can be inside one. */
+		if (val_len <= 0 || key_len <= 0)
+			break;
+		if (uni_ucs4_to_titlecase(val_chr) !=
+		    uni_ucs4_to_titlecase(key_chr))
 			break;
 		(*val) += val_len;
 		(*key) += key_len;
@@ -77,8 +77,9 @@ cmp_i_unicode_casemap_char_skip(const struct sieve_comparator *cmp ATTR_UNUSED,
 {
 	if (*val >= val_end)
 		return FALSE;
-	unsigned int len = uni_utf8_char_bytes(**val);
-	(*val) += len;
+	unichar_t chr;
+	int len = uni_utf8_get_char_n(*val, val_end - *val, &chr);
+	(*val) += (len > 0 ? len : 1);
 	return TRUE;
 }
 
