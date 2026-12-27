@@ -1,4 +1,5 @@
-require ["vnd.dovecot.testsuite", "encoded-character", "variables"];
+require ["vnd.dovecot.testsuite", "encoded-character", "variables",
+	"relational"];
 
 test_set "message" text:
 From: stephan@example.org
@@ -162,6 +163,20 @@ test "i;unicode-casemap :contains - invalid UTF-8 in key" {
 	}
 	if address :contains :comparator "i;unicode-casemap" "to" "${1}" {
 		test_fail "should not have matched";
+	}
+	if not address :contains :comparator "i;unicode-casemap" "from" "${1}" {
+		test_fail "should have matched the same address";
+	}
+}
+
+test "i;unicode-casemap invalid byte equals only itself" {
+	if not string :contains :comparator "i;unicode-casemap"
+		"a${hex:f8}b" "a${hex:f8}b" {
+		test_fail "should have matched the same byte";
+	}
+	if string :contains :comparator "i;unicode-casemap"
+		"a${hex:f8}" "a${hex:f9}" {
+		test_fail "should not have matched another byte";
 	}
 }
 
@@ -470,5 +485,187 @@ test "i;unicode-casemap :is - NUL" {
 	if string :is :comparator "i;unicode-casemap"
 		"a${hex:00}b" "a${hex:00}c" {
 		test_fail "should not have matched another value";
+	}
+}
+
+/*
+ * A value and key are compared with i;octet if either is invalid UTF-8
+ */
+
+test "i;unicode-casemap :is - invalid value" {
+	if not string :is :comparator "i;unicode-casemap"
+		"a${hex:80}FOO" "a${hex:80}FOO" {
+		test_fail "should have matched the same octets";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		"a${hex:80}FOO" "a${hex:80}foo" {
+		test_fail "should not have matched another case";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		"a${hex:80}" "a${hex:81}" {
+		test_fail "should not have matched another byte";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		"${hex:80}" "${unicode:FFFD}" {
+		test_fail "should not have matched U+FFFD";
+	}
+}
+
+test "i;unicode-casemap :is - invalid key" {
+	if string :is :comparator "i;unicode-casemap"
+		"${unicode:FFFD}" "${hex:80}" {
+		test_fail "should not have matched U+FFFD";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		"a" "a${hex:80}" {
+		test_fail "should not have matched a prefix";
+	}
+}
+
+test "i;unicode-casemap :contains - invalid value" {
+	if not string :contains :comparator "i;unicode-casemap"
+		"a${hex:80}FOO" "FOO" {
+		test_fail "should have matched the same case";
+	}
+	if string :contains :comparator "i;unicode-casemap"
+		"a${hex:80}FOO" "foo" {
+		test_fail "should not have matched another case";
+	}
+	if not string :contains :comparator "i;unicode-casemap"
+		"a${hex:80}b" "${hex:80}" {
+		test_fail "should have matched the same byte";
+	}
+	if string :contains :comparator "i;unicode-casemap"
+		"a${hex:80}b" "${hex:81}" {
+		test_fail "should not have matched another byte";
+	}
+}
+
+test "i;unicode-casemap :contains - invalid key" {
+	if not string :contains :comparator "i;unicode-casemap"
+		"x${unicode:131}y" "${hex:b1}y" {
+		test_fail "should have matched the octets of a character";
+	}
+	if string :contains :comparator "i;unicode-casemap"
+		"x${unicode:131}Y" "${hex:b1}y" {
+		test_fail "should not have matched another case";
+	}
+}
+
+test "i;unicode-casemap :matches - invalid value" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"a${hex:80}FOOb" "*FOO*" {
+		test_fail "should have matched the same case";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "a${hex:80}|b" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+	if not string :matches :comparator "i;unicode-casemap"
+		"a${hex:80}FOO" "a?*" {
+		test_fail "should have matched any octet";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "${hex:80}|FOO" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+	if string :matches :comparator "i;unicode-casemap"
+		"a${hex:80}FOOb" "*foo*" {
+		test_fail "should not have matched another case";
+	}
+	if string :matches :comparator "i;unicode-casemap"
+		"a${hex:80}FOO" "*foo" {
+		test_fail "should not have matched another case at end";
+	}
+	if string :matches :comparator "i;unicode-casemap"
+		"a${hex:80}" "a${hex:81}*" {
+		test_fail "should not have matched another byte";
+	}
+}
+
+test "i;unicode-casemap :matches - invalid key" {
+	if not string :matches :comparator "i;unicode-casemap"
+		"x${unicode:131}y" "*${hex:b1}*" {
+		test_fail "should have matched the octets of a character";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}|${2}" "x${hex:c4}|y" {
+		test_fail "wrong match values: ${1}|${2}";
+	}
+	if not string :matches :comparator "i;unicode-casemap"
+		"x${unicode:131}" "*${hex:b1}" {
+		test_fail "should have matched the octets at end";
+	}
+	if not string :is :comparator "i;octet"
+		"${1}" "x${hex:c4}" {
+		test_fail "wrong match values: ${1}";
+	}
+	if string :matches :comparator "i;unicode-casemap"
+		"X${unicode:131}" "x*${hex:b1}" {
+		test_fail "should not have matched another case in a valid section";
+	}
+}
+
+test "i;unicode-casemap :is - invalid UTF-8 affects only its own pair" {
+	if not string :is :comparator "i;unicode-casemap"
+		["FOO${hex:80}", "FOO"] "foo" {
+		test_fail "should have matched the valid value";
+	}
+	if not string :is :comparator "i;unicode-casemap"
+		"FOO" ["${hex:80}", "foo"] {
+		test_fail "should have matched the valid key";
+	}
+	if string :is :comparator "i;unicode-casemap"
+		["FOO${hex:80}", "bar"] ["${hex:80}foo", "foo"] {
+		test_fail "should not have matched the invalid value";
+	}
+}
+
+test "i;unicode-casemap :contains - invalid UTF-8 affects only its own pair" {
+	if not string :contains :comparator "i;unicode-casemap"
+		["xFOOx${hex:80}", "xFOOx"] "foo" {
+		test_fail "should have matched the valid value";
+	}
+	if not string :contains :comparator "i;unicode-casemap"
+		"xFOOx" ["${hex:80}", "foo"] {
+		test_fail "should have matched the valid key";
+	}
+	if string :contains :comparator "i;unicode-casemap"
+		["xFOOx${hex:80}", "bar"] ["${hex:80}foo", "foo"] {
+		test_fail "should not have matched the invalid value";
+	}
+}
+
+test "i;unicode-casemap :matches - invalid UTF-8 affects only its own pair" {
+	if not string :matches :comparator "i;unicode-casemap"
+		["xFOOx${hex:80}", "xFOOx"] "*foo*" {
+		test_fail "should have matched the valid value";
+	}
+	if not string :matches :comparator "i;unicode-casemap"
+		"xFOOx" ["${hex:80}", "*foo*"] {
+		test_fail "should have matched the valid key";
+	}
+	if string :matches :comparator "i;unicode-casemap"
+		["xFOOx${hex:80}", "bar"] ["${hex:80}*foo*", "*foo*"] {
+		test_fail "should not have matched the invalid value";
+	}
+}
+
+test "i;unicode-casemap :value - invalid UTF-8" {
+	if string :value "eq" :comparator "i;unicode-casemap"
+		"a${hex:80}" "a${hex:81}" {
+		test_fail "should not have been equal";
+	}
+	if not string :value "ne" :comparator "i;unicode-casemap"
+		"a${hex:80}" "a${hex:81}" {
+		test_fail "should have been different";
+	}
+	if not string :value "eq" :comparator "i;unicode-casemap"
+		"a${hex:80}" "a${hex:80}" {
+		test_fail "should have been equal";
+	}
+	if string :value "eq" :comparator "i;unicode-casemap"
+		"a${hex:80}" "A${hex:80}" {
+		test_fail "should not have been equal in another case";
 	}
 }
